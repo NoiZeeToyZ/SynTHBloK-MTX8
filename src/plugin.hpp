@@ -118,3 +118,8 @@ struct SynTHBloKInternalBus {
     float R[6];
 };
 
+
+// NoiZee ToyZ DEMO build (demo/NoiZeeToyZDemo, -DNZT_DEMO): wraps every module with random mutes + no saving
+#ifdef NZT_DEMO
+#include "DemoLimit.hpp"
+#endif
