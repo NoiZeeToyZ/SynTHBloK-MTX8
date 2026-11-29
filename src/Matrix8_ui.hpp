@@ -49,8 +49,18 @@ static const NVGcolor kPatOnColor[8] = {
     oled::tRGB(0xff, 0xd7, 0x14), oled::tRGB(0xff, 0xb0, 0x00), oled::tRGB(0xff, 0x8c, 0x00), oled::tRGB(0xff, 0x6a, 0x00),
     oled::tRGB(0xf0, 0x40, 0x00), oled::tRGB(0xcc, 0x1a, 0x00), oled::tRGB(0xb3, 0x17, 0x00), oled::tRGB(0xc2, 0x1a, 0x00)};
 static const NVGcolor kIdle = nvgRGB(0x1c, 0x1c, 0x1c);
+// (polish pass, Nov 29 2026) Label ink. Idle: 1-4 = kPatColor; 5-8 = lighter reds that read on kIdle
+// (old deep reds were 4.4 / 3.0 / 1.9 / 1.2:1, now 5.5 / 4.7 / 4.6 / 4.6:1, red -> crimson, Gemini's pick: no salmon). The outline keeps kPatColor.
+// Selected: dark ink on 1-5, light ink on the reds 6-8 (dark ink there was 2.8-3.4:1, light is 5.2-6.4:1).
+static const NVGcolor kPatInk[8] = {
+    oled::tRGB(0xff, 0xd7, 0x14), oled::tRGB(0xff, 0xb0, 0x00), oled::tRGB(0xff, 0x8c, 0x00), oled::tRGB(0xff, 0x6a, 0x00),
+    oled::tRGB(0xff, 0x5a, 0x1e), oled::tRGB(0xff, 0x38, 0x14), oled::tRGB(0xff, 0x2d, 0x24), oled::tRGB(0xff, 0x26, 0x4e)};
+static inline NVGcolor patInk(int i, bool sel) {
+    if (!sel) return kPatInk[i];
+    return i >= 5 ? oled::tRGB(0xff, 0xf4, 0xe8) : oled::tRGB(0x10, 0x10, 0x10);
+}
 
-// Selected = filled in its on colour with a dark label; others = outline and label in its colour.
+// Selected = filled in its on colour with a dark label; others = outline in its colour, label in patInk.
 static void drawColorButton(const widget::Widget::DrawArgs& args, Vec size, int i, bool sel, char ch, float fontSize) {
     NVGcolor col = sel ? kPatOnColor[i] : kPatColor[i];
     nvgBeginPath(args.vg);
@@ -66,7 +76,7 @@ static void drawColorButton(const widget::Widget::DrawArgs& args, Vec size, int 
     nvgFontFaceId(args.vg, font->handle);
     nvgFontSize(args.vg, fontSize);
     nvgTextAlign(args.vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-    nvgFillColor(args.vg, sel ? oled::tRGB(0x10, 0x10, 0x10) : col);
+    nvgFillColor(args.vg, patInk(i, sel));
     nvgText(args.vg, size.x * 0.5f, size.y * 0.5f, label, NULL);
 }
 

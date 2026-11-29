@@ -774,12 +774,10 @@ struct SynTHBloKMatrix8Widget : ModuleWidget {
         addChild(songlink::RowBadge::create(box.size, module));   // the Composer row conducting it
         using namespace rack::componentlibrary;
         const float PW = 127.0f;
-        addChild(createWidgetCentered<SocketScrew>(mm2px(Vec(3.5f, 3.5f))));
-        addChild(createWidgetCentered<SocketScrew>(mm2px(Vec(PW - 3.5f, 3.5f))));
-        // bottom screws (Nov 2026: every module has four, like the hardware)
-        addChild(createWidgetCentered<SocketScrew>(mm2px(Vec(3.5f, 125.f))));
-        addChild(createWidgetCentered<SocketScrew>(mm2px(Vec(PW - 3.5f, 125.f))));
-        JTitle* title = createWidget<JTitle>(mm2px(Vec(8.5f, 0.f)));
+        (void)PW;
+        addStdScrews(this);   // polish Nov 29 2026: VCV's screw spots (were 3.5 mm in from each corner)
+        addNztFooter(this);
+        JTitle* title = createWidget<JTitle>(mm2px(Vec(11.5f, 0.f)));   // polish: clear of the top-left screw
         title->box.size = mm2px(Vec(60.f, 7.f));
         addChild(title);
 
@@ -814,7 +812,7 @@ struct SynTHBloKMatrix8Widget : ModuleWidget {
             q->module = module; q->b = i;
             addChild(q);
             JStrip* s = createWidget<JStrip>(mm2px(Vec(colX(i) + 0.9f, 93.5f)));
-            s->box.size = mm2px(Vec(4.8f, 30.f));
+            s->box.size = mm2px(Vec(4.8f, 27.6f));   // polish: ends 121.1 (VCV screws below)
             s->module = module; s->idx = i;
             addChild(s);
         }
@@ -825,9 +823,9 @@ struct SynTHBloKMatrix8Widget : ModuleWidget {
         up->box.size = mm2px(Vec(7.f, 6.6f)); up->module = module; up->dir = 1;
         addChild(up);
         JLoopDisplay<SynTHBloKMatrix8>* ld = createWidget<JLoopDisplay<SynTHBloKMatrix8>>(mm2px(Vec(66.1f, 93.5f)));  // level with the strips
-        ld->box.size = mm2px(Vec(7.f, 22.5f)); ld->module = module;
+        ld->box.size = mm2px(Vec(7.f, 20.8f)); ld->module = module;
         addChild(ld);
-        JLoopArrow<SynTHBloKMatrix8>* dn = createWidget<JLoopArrow<SynTHBloKMatrix8>>(mm2px(Vec(66.1f, 117.5f)));     // level with the bottom buttons
+        JLoopArrow<SynTHBloKMatrix8>* dn = createWidget<JLoopArrow<SynTHBloKMatrix8>>(mm2px(Vec(66.1f, 115.1f)));     // level with the bottom buttons
         dn->box.size = mm2px(Vec(7.f, 6.f)); dn->module = module; dn->dir = -1;
         addChild(dn);
 
@@ -851,7 +849,7 @@ struct SynTHBloKMatrix8Widget : ModuleWidget {
             {"RESET", SynTHBloKMatrix8::RESET_PARAM, false, false, SynTHBloKMatrix8::RESET_INPUT},
             {"\xC2\xB1" "5V", SynTHBloKMatrix8::RANGE_PARAM, true, false, -1}};
         for (int i = 0; i < 5; i++) {
-            JAmberBtn<SynTHBloKMatrix8>* b = createParam<JAmberBtn<SynTHBloKMatrix8>>(mm2px(Vec(RX + 9.3f * i, 117.5f)), module, defs[i].param);   // bottom, level with the strips' end
+            JAmberBtn<SynTHBloKMatrix8>* b = createParam<JAmberBtn<SynTHBloKMatrix8>>(mm2px(Vec(RX + 9.3f * i, 115.1f)), module, defs[i].param);   // (polish: 117.5 -> 115.1)   // bottom, level with the strips' end
             b->box.size = mm2px(Vec(8.4f, 6.f));
             b->fontSize = 6.5f;
             b->jam = module; b->label = defs[i].label; b->latch = defs[i].latch;
@@ -897,8 +895,11 @@ struct SynTHBloKMatrix8Widget : ModuleWidget {
         const char* JNAME[6] = {"RUN", "RST", "CLK", "KNOB", "L", "R"};
         const int JIN[3] = {SynTHBloKMatrix8::RUN_INPUT, SynTHBloKMatrix8::RESET_INPUT, SynTHBloKMatrix8::CLOCK_INPUT};
         const int JOUT[3] = {SynTHBloKMatrix8::KNOB_OUTPUT, SynTHBloKMatrix8::AUDIO_L_OUTPUT, SynTHBloKMatrix8::AUDIO_R_OUTPUT};
+        // (Nov 29 2026) audio L / R on the house output plate with one "L OUT R" caption; the other four 1 mm left to clear it
+        addOutPlate(this, RX + RW * 4.5f / 6.f - 4.475f, 100.0f, RX + RW * 5.5f / 6.f + 4.475f, 111.5f);
+        label(RX + RW * 5.f / 6.f, 102.f, "OUT");
         for (int i = 0; i < 6; i++) {
-            float x = RX + RW * (i + 0.5f) / 6.f;
+            float x = RX + RW * (i + 0.5f) / 6.f - (i < 4 ? 1.f : 0.f);
             label(x, 102.f, JNAME[i]);
             if (i < 3) addInput(createInputCentered<SmallJack>(mm2px(Vec(x, 107.f)), module, JIN[i]));
             else addOutput(createOutputCentered<SmallJack>(mm2px(Vec(x, 107.f)), module, JOUT[i - 3]));
@@ -911,18 +912,21 @@ struct SynTHBloKMatrix8Widget : ModuleWidget {
         if (!m) return;
         menu->addChild(new MenuSeparator);
         m->ctl.appendMenu(menu);   // Controller: Auto / Maschine JAM / APC mini mk2 / Launchpad ...
+        // (UI fuzzer, Nov 29 2026) the menu can outlive the module: every item looks the module up again by id
+        const int64_t mid = m->id;
+        auto M = [mid]() { return dynamic_cast<SynTHBloKMatrix8*>(APP->engine->getModule(mid)); };
         auto indexItem = [&](const std::string& text, int paramId, std::vector<std::string> labels) {
             menu->addChild(createIndexSubmenuItem(text, labels,
-                [=]() { return (size_t)(m->params[paramId].getValue() - 1.f); },
-                [=](size_t i) { m->params[paramId].setValue((float)i + 1.f); }));
+                [=]() { SynTHBloKMatrix8* mm = M(); return mm ? (size_t)(mm->params[paramId].getValue() - 1.f) : (size_t) 0; },
+                [=](size_t i) { if (SynTHBloKMatrix8* mm = M()) mm->params[paramId].setValue((float)i + 1.f); }));
         };
         indexItem("Pattern length", SynTHBloKMatrix8::LEN_PARAM, {"1 step", "2 steps", "3 steps", "4 steps", "5 steps", "6 steps", "7 steps", "8 steps"});
         indexItem("JAM matrix page", SynTHBloKMatrix8::PAGE_PARAM, {"1", "2", "3", "4", "5", "6"});
         indexItem("Strip bank", SynTHBloKMatrix8::BANK_PARAM, {"A", "B", "C", "D", "E", "F", "G", "H"});
         menu->addChild(createIndexSubmenuItem("Key", std::vector<std::string>(m8seq::kKeyName, m8seq::kKeyName + 12),
-            [=]() { return (size_t)m->key(); }, [=](size_t i) { m->params[SynTHBloKMatrix8::KEY_PARAM].setValue((float)i); }));
+            [=]() { SynTHBloKMatrix8* mm = M(); return mm ? (size_t)mm->key() : (size_t) 0; }, [=](size_t i) { if (SynTHBloKMatrix8* mm = M()) mm->params[SynTHBloKMatrix8::KEY_PARAM].setValue((float)i); }));
         menu->addChild(createIndexSubmenuItem("Scale", dynamic_cast<SwitchQuantity*>(m->paramQuantities[SynTHBloKMatrix8::SCALE_PARAM])->labels,
-            [=]() { return (size_t)m->scale(); }, [=](size_t i) { m->params[SynTHBloKMatrix8::SCALE_PARAM].setValue((float)i); }));
+            [=]() { SynTHBloKMatrix8* mm = M(); return mm ? (size_t)mm->scale() : (size_t) 0; }, [=](size_t i) { if (SynTHBloKMatrix8* mm = M()) mm->params[SynTHBloKMatrix8::SCALE_PARAM].setValue((float)i); }));
         {
             ui::Slider* s = new ui::Slider;   // as on DUO: the internal tempo (CLOCK unpatched)
             s->quantity = m->paramQuantities[SynTHBloKMatrix8::BPM_PARAM];
@@ -930,7 +934,8 @@ struct SynTHBloKMatrix8Widget : ModuleWidget {
             menu->addChild(s);
         }
         menu->addChild(new MenuSeparator);
-        menu->addChild(createBoolPtrMenuItem("JAM lights match panel colours", "", &m->matchColors));
+        menu->addChild(createBoolMenuItem("JAM lights match panel colours", "",
+            [=]() { SynTHBloKMatrix8* mm = M(); return mm && mm->matchColors; }, [=](bool v) { if (SynTHBloKMatrix8* mm = M()) mm->matchColors = v; }));
         menu->addChild(createMenuLabel("Custom JAM LED colours (when not matching)"));
         for (int id : {SynTHBloKMatrix8::OFFC_PARAM, SynTHBloKMatrix8::ONC_PARAM, SynTHBloKMatrix8::HEADC_PARAM,
                        SynTHBloKMatrix8::HITC_PARAM, SynTHBloKMatrix8::BONC_PARAM, SynTHBloKMatrix8::BOFFC_PARAM}) {
