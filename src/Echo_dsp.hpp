@@ -65,13 +65,13 @@ inline void swap(ZeroBuf& a, ZeroBuf& b) noexcept { a.swap(b); }
 struct M8Delay {
     std::vector<float> bl, br;
     int pos = 0;
-    float lpL = 0.f, lpR = 0.f, time = 0.375f;
-    void init(float sr) { bl.assign((size_t)(sr * 2.1f), 0.f); br.assign(bl.size(), 0.f); pos = 0; }
+    float lpL = 0.f, lpR = 0.f, time = 0.375f, initSr = 0.f;
+    void init(float sr) { bl.assign((size_t)(sr * 2.1f), 0.f); br.assign(bl.size(), 0.f); pos = 0; initSr = sr; }
     void process(float inL, float inR, float sr, float targetTime, float& outL, float& outR) {
-        if (bl.empty()) init(sr);
+        if (bl.empty() || sr != initSr) init(sr);   // (RareBreeds #2: sized once, a higher sample rate read outside it)
         time += (clamp(targetTime, 0.02f, 2.f) - time) * 0.0002f;   // glide when the tempo changes
         int n = (int)bl.size();
-        float d = time * sr;
+        float d = std::min(time * sr, (float)(n - 2));   // never past the buffer (2 s max vs 2.1 s of buffer: no change in use)
         int i0 = (int)d; float f = d - i0;
         auto tap = [&](std::vector<float>& b) {
             int a = (pos - i0 + n) % n, c = (pos - i0 - 1 + n) % n;
